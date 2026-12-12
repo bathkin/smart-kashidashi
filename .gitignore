@@ -1,0 +1,4 @@
+.env
+*.exe
+smart-kashidashi
+.DS_Store
