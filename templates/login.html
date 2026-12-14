@@ -6,8 +6,9 @@
   </head>
   <body>
     <h1>ログイン</h1>
+    {{ if .Error }}<p style="color: red;">{{ .Error }}</p>{{ end }}
     <form method="post" action="/login">
-      <p>メールアドレス <input type="email" name="email"></p>
+      <p>メールアドレス <input type="email" name="email" value="{{ .Email }}"></p>
       <p>パスワード <input type="password" name="password"></p>
       <button>ログイン</button>
     </form>
