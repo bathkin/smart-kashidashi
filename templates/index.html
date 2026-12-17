@@ -11,4 +11,7 @@
   <p>備品の予約と貸出を管理するアプリです。</p>
   {{ if .userID }}<p>ログイン中（ユーザーID：{{ .userID }}）</p>{{ else }}<p>ログインしていません</p>{{ end }}
 </body>
+<form method="post" action="/logout">
+  <button>ログアウト</button>
+</form>
 </html>

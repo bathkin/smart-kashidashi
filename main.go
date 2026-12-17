@@ -12,9 +12,10 @@ import (
 	"smart-kashidashi/handlers"
 	"smart-kashidashi/models"
 
+	"smart-kashidashi/middleware"
+
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-contrib/sessions/cookie"
-	"golang.org/x/crypto/bcrypt"
 )
 
 func main() {
@@ -33,33 +34,26 @@ func main() {
 	if err := db.AutoMigrate(&models.User{}, &models.Item{}, &models.Reservation{}); err != nil {
 		log.Fatalf("テーブル作成に失敗しました: %v", err)
 	}
-	// テスト用ユーザー（開発中だけ。後で消します）
-	hash, err := bcrypt.GenerateFromPassword([]byte("password123"), bcrypt.DefaultCost)
-	if err != nil {
-		log.Fatal(err)
-	}
-	user := models.User{
-		Name:         "テスト",
-		Email:        "test@example.com",
-		PasswordHash: string(hash),
-		Role:         models.RoleMember,
-	}
-	db.Where("email = ?", user.Email).FirstOrCreate(&user)
 
 	r := gin.Default()
 	store := cookie.NewStore([]byte("dev-only-secret-change-me"))
 	r.Use(sessions.Sessions("smart_session", store))
 	r.LoadHTMLGlob("templates/*.html")
-	r.GET("/", func(c *gin.Context) {
+	auth := &handlers.Auth{DB: db}
+	r.GET("/login", auth.ShowLogin)
+	r.POST("/login", auth.Login)
+	r.GET("/signup", auth.ShowSignup)
+	r.POST("/signup", auth.Signup)
+	member := r.Group("/", middleware.RequireLogin())
+	member.GET("/", func(c *gin.Context) {
 		session := sessions.Default(c)
+		// 今ある r.GET("/", ...) の中身をそのまま移す
 		c.HTML(http.StatusOK, "index.html", gin.H{
 			"title":  "smart貸出",
 			"userID": session.Get("user_id"),
 		})
 	})
-	auth := &handlers.Auth{DB: db}
-	r.GET("/login", auth.ShowLogin)
-	r.POST("/login", auth.Login)
+	member.POST("/logout", auth.Logout)
 
 	// ポート番号は環境変数 PORT（未設定なら8080）
 	if err := r.Run(); err != nil {
